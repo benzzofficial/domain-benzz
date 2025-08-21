@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare Subdomain Creator</title>
+    <style>
+        :root {
+            --primary: #4a6cf7;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --dark: #1d2140;
+            --light: #f8f9fa;
+            --background: #f5f8ff;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--background);
+            color: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(91, 173, 254, 0.1) 0%, rgba(91, 173, 254, 0) 20%),
+                radial-gradient(circle at 90% 80%, rgba(116, 97, 249, 0.1) 0%, rgba(116, 97, 249, 0) 20%);
+        }
+        
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-top: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary), #8a63d2);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            font-weight: 700;
+            position: relative;
+            display: inline-block;
+        }
+        
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.2);
+            outline: none;
+        }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            width: auto;
+            position: relative;
+            overflow: hidden;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button.secondary {
+            background: var(--secondary);
+        }
+        
+        button.danger {
+            background: var(--danger);
+        }
+        
+        button.warning {
+            background: var(--warning);
+            color: var(--dark);
+        }
+        
+        button.info {
+            background: var(--info);
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: all 0.5s ease;
+        }
+        
+        button:hover::before {
+            left: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        button.primary:hover {
+            background: #3a5cd8;
+        }
+        
+        button.secondary:hover {
+            background: #5a6268;
+        }
+        
+        button.danger:hover {
+            background: #c82333;
+        }
+        
+        button.warning:hover {
+            background: #e0a800;
+        }
+        
+        button.info:hover {
+            background: #138496;
+        }
+        
+        .result {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            display: none;
+        }
+        
+        .success {
+            display: block;
+            border-left: 4px solid var(--success);
+        }
+        
+        .error {
+            display: block;
+            border-left: 4px solid var(--danger);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 1rem;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .instructions {
+            background-color: #f1f7ff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .instructions h3 {
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+        
+        .instructions ol {
+            padding-left: 1.5rem;
+        }
+        
+        .instructions li {
+            margin-bottom: 0.5rem;
+        }
+        
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+        
+        .tab-container {
+            margin-bottom: 1.5rem;
+        }
+        
+        .tab-buttons {
+            display: flex;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 1.5rem;
+        }
+        
+        .tab-button {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--secondary);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            color: var(--primary);
+        }
+        
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px 3px 0 0;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .subdomain-list {
+            margin-top: 1.5rem;
+        }
+        
+        .subdomain-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+        
+        .subdomain-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .subdomain-info {
+            flex: 1;
+        }
+        
+        .subdomain-name {
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .subdomain-ip {
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+        
+        .subdomain-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+        }
+        
+        .no-subdomains {
+            text-align: center;
+            padding: 2rem;
+            color: var(--secondary);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .subdomain-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .subdomain-actions {
+                margin-top: 10px;
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .button-group button {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .container {
+                padding: 1.5rem;
+            }
+            
+            body {
+                padding: 1rem;
+            }
+            
+            .tab-buttons {
+                flex-direction: column;
+            }
+            
+            .tab-button {
+                width: 100%;
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Cloudflare Subdomain Creator</h1>
+    
+    <div class="container">
+        <div class="tab-container">
+            <div class="tab-buttons">
+                <button class="tab-button active" data-tab="create">Buat Subdomain</button>
+                <button class="tab-button" data-tab="view">Lihat Subdomain</button>
+            </div>
+            
+            <div class="tab-content active" id="create-tab">
+                <div class="instructions">
+                    <h3>Cara Penggunaan:</h3>
+                    <ol>
+                        <li>Masukkan IP address VPS Anda</li>
+                        <li>Masukkan nama subdomain yang diinginkan</li>
+                        <li>Klik tombol "Buat Subdomain"</li>
+                        <li>Tunggu hingga proses selesai</li>
+                    </ol>
+                </div>
+                
+                <form id="subdomainForm">
+                    <div class="form-group">
+                        <label for="ip">IP Address VPS:</label>
+                        <input type="text" id="ip" placeholder="Contoh: 192.168.1.1" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="subdomain">Nama Subdomain:</label>
+                        <input type="text" id="subdomain" placeholder="Contoh: blog, shop, api" required>
+                    </div>
+                    
+                    <button type="submit" class="primary">Buat Subdomain</button>
+                </form>
+            </div>
+            
+            <div class="tab-content" id="view-tab">
+                <h3>Daftar Subdomain</h3>
+                <p>Berikut adalah daftar subdomain yang telah dibuat:</p>
+                
+                <div class="button-group">
+                    <button class="info" id="refreshSubdomains">Refresh Daftar</button>
+                    <button class="danger" id="clearAllSubdomains">Hapus Semua Subdomain</button>
+                </div>
+                
+                <div class="subdomain-list" id="subdomainList">
+                    <div class="no-subdomains">
+                        <p>Memuat daftar subdomain...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Sedang memproses...</p>
+        </div>
+        
+        <div class="result" id="result"></div>
+    </div>
+    
+    <footer>
+        &copy; 2023 Cloudflare Subdomain Creator
+    </footer>
+
+    <script>
+        // Konfigurasi Cloudflare - GANTI DENGAN DATA ANDA
+        const CLOUDFLARE_CONFIG = {
+            apiToken: '0z4AWJgGt5TwGw_qqdLmJ01X3cElDkW2xeG6Ano1',  // Ganti dengan API Token Cloudflare Anda
+            zoneId: 'a786d9bdbaee4c8f9b8df072fed8e2ca',      // Ganti dengan Zone ID domain Anda
+            domain: 'officialll.my.id'    // Ganti dengan domain utama Anda
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tab functionality
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.getAttribute('data-tab');
+                    
+                    // Remove active class from all buttons and contents
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // Add active class to current button and content
+                    button.classList.add('active');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                    
+                    // If view tab is selected, load subdomains
+                    if (tabId === 'view') {
+                        loadSubdomains();
+                    }
+                });
+            });
+            
+            // Form submission for creating subdomain
+            document.getElementById('subdomainForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const ip = document.getElementById('ip').value.trim();
+                const subdomain = document.getElementById('subdomain').value.trim();
+                const loadingElement = document.getElementById('loading');
+                const resultElement = document.getElementById('result');
+                
+                // Validasi input
+                if (!isValidIP(ip)) {
+                    showResult('error', 'IP address tidak valid. Harap masukkan IP address yang benar.');
+                    return;
+                }
+                
+                if (!isValidSubdomain(subdomain)) {
+                    showResult('error', 'Nama subdomain tidak valid. Hanya boleh mengandung huruf, angka, dan tanda hubung.');
+                    return;
+                }
+                
+                // Tampilkan loading
+                loadingElement.style.display = 'block';
+                resultElement.style.display = 'none';
+                
+                try {
+                    // Buat subdomain
+                    const response = await createSubdomain(ip, subdomain);
+                    
+                    if (response.success) {
+                        showResult('success', `Subdomain <strong>${subdomain}.${CLOUDFLARE_CONFIG.domain}</strong> berhasil dibuat dan mengarah ke IP <strong>${ip}</strong>.`);
+                        document.getElementById('subdomainForm').reset();
+                    } else {
+                        showResult('error', `Gagal membuat subdomain: ${response.errors.map(err => err.message).join(', ')}`);
+                    }
+                } catch (error) {
+                    showResult('error', `Terjadi kesalahan: ${error.message}`);
+                } finally {
+                    loadingElement.style.display = 'none';
+                }
+            });
+            
+            // Refresh subdomains button
+            document.getElementById('refreshSubdomains').addEventListener('click', loadSubdomains);
+            
+            // Clear all subdomains button
+            document.getElementById('clearAllSubdomains').addEventListener('click', clearAllSubdomains);
+            
+            // Load subdomains initially if on view tab
+            if (document.getElementById('view-tab').classList.contains('active')) {
+                loadSubdomains();
+            }
+        });
+        
+        // Fungsi untuk memuat daftar subdomain
+        async function loadSubdomains() {
+            const subdomainList = document.getElementById('subdomainList');
+            const loadingElement = document.getElementById('loading');
+            
+            loadingElement.style.display = 'block';
+            subdomainList.innerHTML = '<div class="no-subdomains"><p>Memuat daftar subdomain...</p></div>';
+            
+            try {
+                const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_CONFIG.zoneId}/dns_records?type=A`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${CLOUDFLARE_CONFIG.apiToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const aRecords = data.result.filter(record => 
+                        record.name.endsWith(CLOUDFLARE_CONFIG.domain) && 
+                        record.name !== CLOUDFLARE_CONFIG.domain
+                    );
+                    
+                    if (aRecords.length === 0) {
+                        subdomainList.innerHTML = '<div class="no-subdomains"><p>Tidak ada subdomain yang ditemukan.</p></div>';
+                    } else {
+                        subdomainList.innerHTML = '';
+                        aRecords.forEach(record => {
+                            const subdomainItem = document.createElement('div');
+                            subdomainItem.className = 'subdomain-item';
+                            
+                            const subdomainName = record.name.replace(`.${CLOUDFLARE_CONFIG.domain}`, '');
+                            
+                            subdomainItem.innerHTML = `
+                                <div class="subdomain-info">
+                                    <div class="subdomain-name">${record.name}</div>
+                                    <div class="subdomain-ip">IP: ${record.content} | TTL: ${record.ttl} | Proxied: ${record.proxied ? 'Yes' : 'No'}</div>
+                                </div>
+                                <div class="subdomain-actions">
+                                    <button class="action-btn delete-btn" data-id="${record.id}" data-name="${record.name}">Hapus</button>
+                                </div>
+                            `;
+                            
+                            subdomainList.appendChild(subdomainItem);
+                        });
+                        
+                        // Add event listeners to delete buttons
+                        document.querySelectorAll('.delete-btn').forEach(button => {
+                            button.addEventListener('click', function() {
+                                const recordId = this.getAttribute('data-id');
+                                const recordName = this.getAttribute('data-name');
+                                deleteSubdomain(recordId, recordName);
+                            });
+                        });
+                    }
+                } else {
+                    subdomainList.innerHTML = '<div class="no-subdomains"><p>Gagal memuat daftar subdomain.</p></div>';
+                }
+            } catch (error) {
+                subdomainList.innerHTML = '<div class="no-subdomains"><p>Terjadi kesalahan saat memuat subdomain.</p></div>';
+            } finally {
+                loadingElement.style.display = 'none';
+            }
+        }
+        
+        // Fungsi untuk menghapus subdomain
+        async function deleteSubdomain(recordId, recordName) {
+            if (!confirm(`Apakah Anda yakin ingin menghapus subdomain ${recordName}?`)) {
+                return;
+            }
+            
+            const loadingElement = document.getElementById('loading');
+            const resultElement = document.getElementById('result');
+            
+            loadingElement.style.display = 'block';
+            resultElement.style.display = 'none';
+            
+            try {
+                const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_CONFIG.zoneId}/dns_records/${recordId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${CLOUDFLARE_CONFIG.apiToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult('success', `Subdomain <strong>${recordName}</strong> berhasil dihapus.`);
+                    loadSubdomains(); // Reload the list
+                } else {
+                    showResult('error', `Gagal menghapus subdomain: ${data.errors.map(err => err.message).join(', ')}`);
+                }
+            } catch (error) {
+                showResult('error', `Terjadi kesalahan: ${error.message}`);
+            } finally {
+                loadingElement.style.display = 'none';
+            }
+        }
+        
+        // Fungsi untuk menghapus semua subdomain
+        async function clearAllSubdomains() {
+            if (!confirm('Apakah Anda yakin ingin menghapus SEMUA subdomain? Tindakan ini tidak dapat dibatalkan.')) {
+                return;
+            }
+            
+            const loadingElement = document.getElementById('loading');
+            const resultElement = document.getElementById('result');
+            
+            loadingElement.style.display = 'block';
+            resultElement.style.display = 'none';
+            
+            try {
+                // First, get all subdomains
+                const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_CONFIG.zoneId}/dns_records?type=A`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${CLOUDFLARE_CONFIG.apiToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const aRecords = data.result.filter(record => 
+                        record.name.endsWith(CLOUDFLARE_CONFIG.domain) && 
+                        record.name !== CLOUDFLARE_CONFIG.domain
+                    );
+                    
+                    if (aRecords.length === 0) {
+                        showResult('info', 'Tidak ada subdomain yang perlu dihapus.');
+                        return;
+                    }
+                    
+                    // Delete all subdomains
+                    let deletedCount = 0;
+                    let errorCount = 0;
+                    
+                    for (const record of aRecords) {
+                        try {
+                            const deleteResponse = await fetch(`https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_CONFIG.zoneId}/dns_records/${record.id}`, {
+                                method: 'DELETE',
+                                headers: {
+                                    'Authorization': `Bearer ${CLOUDFLARE_CONFIG.apiToken}`,
+                                    'Content-Type': 'application/json'
+                                }
+                            });
+                            
+                            const deleteData = await deleteResponse.json();
+                            
+                            if (deleteData.success) {
+                                deletedCount++;
+                            } else {
+                                errorCount++;
+                                console.error(`Gagal menghapus ${record.name}:`, deleteData.errors);
+                            }
+                        } catch (error) {
+                            errorCount++;
+                            console.error(`Error menghapus ${record.name}:`, error);
+                        }
+                    }
+                    
+                    if (errorCount === 0) {
+                        showResult('success', `Semua subdomain (${deletedCount}) berhasil dihapus.`);
+                    } else {
+                        showResult('warning', `${deletedCount} subdomain berhasil dihapus, ${errorCount} gagal dihapus.`);
+                    }
+                    
+                    loadSubdomains(); // Reload the list
+                } else {
+                    showResult('error', 'Gagal mengambil daftar subdomain untuk dihapus.');
+                }
+            } catch (error) {
+                showResult('error', `Terjadi kesalahan: ${error.message}`);
+            } finally {
+                loadingElement.style.display = 'none';
+            }
+        }
+        
+        // Fungsi untuk membuat subdomain melalui Cloudflare API
+        async function createSubdomain(ip, subdomain) {
+            const fullDomain = `${subdomain}.${CLOUDFLARE_CONFIG.domain}`;
+            
+            const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_CONFIG.zoneId}/dns_records`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${CLOUDFLARE_CONFIG.apiToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    type: 'A',
+                    name: fullDomain,
+                    content: ip,
+                    ttl: 1, // Auto TTL
+                    proxied: false // Set true jika ingin menggunakan proxy Cloudflare
+                })
+            });
+            
+            return await response.json();
+        }
+        
+        // Fungsi untuk menampilkan hasil
+        function showResult(type, message) {
+            const resultElement = document.getElementById('result');
+            resultElement.className = 'result ' + type;
+            resultElement.innerHTML = message;
+            resultElement.style.display = 'block';
+            
+            // Animasi muncul
+            resultElement.style.opacity = '0';
+            resultElement.style.transition = 'opacity 0.5s ease';
+            setTimeout(() => {
+                resultElement.style.opacity = '1';
+            }, 10);
+        }
+        
+        // Validasi IP address
+        function isValidIP(ip) {
+            const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
+            if (!ipRegex.test(ip)) return false;
+            
+            return ip.split('.').every(segment => {
+                const num = parseInt(segment, 10);
+                return num >= 0 && num <= 255;
+            });
+        }
+        
+        // Validasi subdomain
+        function isValidSubdomain(subdomain) {
+            const subdomainRegex = /^[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?$/i;
+            return subdomainRegex.test(subdomain);
+        }
+    </script>
+</body>
+</html>
